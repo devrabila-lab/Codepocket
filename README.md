@@ -1,6 +1,6 @@
 # CodePocket
 
-A private, mobile-friendly workspace for co-editing small text projects and discussing them in multiple chats. This app has its own files and conversations. It does not access native Codex Cloud chats or run an AI agent.
+A private, mobile-friendly workspace for co-editing small text projects and discussing them in multiple chats. This app has its own files and conversations. It can hand off selected questions to ChatGPT and Codex. It does not import or control native Codex Cloud threads.
 
 ## Using the private site
 
@@ -9,6 +9,16 @@ A private, mobile-friendly workspace for co-editing small text projects and disc
 3. When you decide to collaborate, first allow your teammates to open the private app in Sites sharing settings. They only need visitor access to the site. Inside the app use Invite, or the person icon in a chat. Enter the email they use to sign in, select a permission and choose Add person. Copy the link and send it to them yourself. Links alone grant no permissions.
 4. Use Manage access to change a role or remove all access. The project owner manages permissions. Project viewers can read chats, view files and export them. Editors can also edit files, create chats and reply. Chat permissions override the project default. Chat-only guests can read or reply in the selected room, including existing messages, without file access. Setting a chat to No access hides it from a project member. Removing a chat override restores the project default. Removing a project member also removes every direct chat grant.
 5. Avoid sharing secrets. Access changes take effect on the next request and cannot recall copies. A shared phone should use separate signed-in browser sessions. Sign out before handing it over.
+
+## Shared assistant
+
+Open a chat, choose **Ask AI**, and write a question. You can select one synced file and include up to six recent excerpts. Check the material first. Request snapshots can include sensitive content. File-based questions and answers are visible only to people who can read both the project files and that room. Text-only requests are visible to everyone in the room, including chat guests. The assistant never automatically applies or executes code.
+
+- **ChatGPT or Codex** works through the private CodePocket plugin. Create a request and copy the instruction. In ChatGPT or Codex with the plugin connected, paste the request and authorize the reply. The plugin reads that specific question and selected context, then posts an answer back to the same room. The requester or project owner can complete a pending request. This is a manual handoff. No background agent watches your projects. If you cannot connect the plugin, use **Share an answer manually** to review and copy the context and paste back a response under your name.
+- **On-device AI** appears only when the browser reports a ready LanguageModel through its Prompt API. The requesting browser generates the response, then posts it for teammates. The device label indicates the path chosen by the sender, not independent verification of a model.
+- **Automatic OpenAI replies** appear for projects explicitly enabled with a server-side OPENAI_API_KEY and a comma-separated OPENAI_PROJECT_IDS allowlist. Use the OpenAI Developers connection to configure the key securely in Sites. Copy the project ID under Ask AI → Access. An optional OPENAI_MODEL selects the model. The default is gpt-5-mini. Automatic replies send selected context to the OpenAI Responses API with storage disabled and can incur API charges. Requests are capped at six per sender per method per minute and 60 automatic requests across the site in a rolling hour. Set billing limits separately.
+
+The owner can set **Ask AI → Access** to owner and editors, owner only, or off. In all cases the requester also needs permission to reply in the current chat. Turning off access does not erase past messages. Pending context is cleared when the request is completed or cancelled. CodePocket stores questions and answers in its database. Cancellation prevents a late reply from being published but cannot undo a send to a model.
 
 ## Local development
 

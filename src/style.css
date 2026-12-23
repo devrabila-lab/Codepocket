@@ -141,3 +141,37 @@ dialog .primary{width:100%;margin-top:12px}
  .inviteForm{flex-wrap:wrap}.inviteForm select{width:100%}
  dialog section{padding:17px}.member{gap:4px}.member select{max-width:125px}
 }
+.ask,.handoff .copy{background:#eee9ff;color:#5936ca;font-weight:630;padding:8px 11px;gap:6px}
+.ask:hover,.handoff .copy:hover{background:#e1dcff}
+.compose footer{gap:5px}
+.aiContext,.taskLine,.ideas,.recent,.handoff,.block header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.aiContext{color:#5238b5;font-size:.92rem;font-weight:610;margin-bottom:14px;overflow-wrap:anywhere}
+.aiContext>svg{width:21px}
+.aiForm textarea,.manual textarea{padding:12px;border-radius:10px;border:1px solid #d2d4e1;font:inherit;line-height:1.5;resize:vertical}
+.aiForm textarea:focus,.manual textarea:focus{border-color:var(--violet);outline:2px solid var(--pale)}
+.aiForm label:not(.recent){display:block;margin:15px 0}
+.recent input{margin:0;width:17px;height:17px;accent-color:var(--violet)}
+.ideas{margin:6px 0;gap:6px}
+.ideas button,.taskButton,.copy{font-size:.81rem;font-weight:555;padding:7px 8px;background:#f2f3f8;gap:5px}
+.copy svg,.taskLine svg{width:15px;height:15px}
+.copy{color:#535771;margin:6px 0}
+.policy{justify-content:space-between}
+.policy svg{color:var(--violet)}
+.summaryText,.quote{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summaryText,.manual pre{padding:12px;background:var(--muted);border-radius:9px}
+.handoff{justify-content:space-between;font-size:.89rem;margin-bottom:15px}
+.manual{border-block:1px solid var(--line);padding:8px 0 12px;margin:10px 0}
+.manual summary{color:var(--violet)}
+.manual textarea{margin-top:10px}
+.cancelTask{color:#9b3737}
+.taskLine{font-size:.8rem;font-weight:560;color:#6b50bf;margin:8px 0}
+.aiReply .avatar{background:var(--violet);color:white}
+article>div{min-width:0;flex:1}
+.quote{padding:5px 8px;border-left:2px solid #927ce0;margin:8px 0;background:#f8f7fd}
+.replyText{color:#393c51;white-space:pre-wrap;line-height:1.5;font-size:.925rem}
+.block{background:#252436;border-radius:8px;overflow:hidden;color:#f6f6ff;margin:9px 0}
+.block header{justify-content:space-between;padding:0 10px;background:#343448;font-size:.78rem}
+.block pre,.manual pre{font: .81rem/1.6 Jet,monospace;overflow:auto;max-height:300px;padding:10px;margin:0}
+.manual pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:155px}
+.block button{background:#4b4a61;color:white}
+@media(max-width:800px){.replyText{font-size:1rem}.ideas{gap:3px}.ideas button{font-size:.78rem}}

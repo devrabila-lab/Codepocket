@@ -8,11 +8,13 @@ export function localDB(file=':memory:'){
  const sql=new DatabaseSync(file)
  if(!sql.prepare("SELECT name FROM sqlite_master WHERE name='projects'").get())
    sql.exec(readFileSync('drizzle/0000_shared.sql','utf8'))
+ if(!sql.prepare("SELECT name FROM sqlite_master WHERE name='assistant'").get())
+   sql.exec(readFileSync('drizzle/0001_assistant.sql','utf8'))
  return {prepare(s){const stmt=sql.prepare(s)
    return {bind(...a){return {first:()=>stmt.get(...a),all:()=>({results:stmt.all(...a)}),run:()=>({meta:stmt.run(...a)})}}}},
    batch(queries){sql.exec('BEGIN');try{const results=queries.map(q=>q.run());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}}
 }
-if(import.meta.url===pathToFileURL(process.argv[1]).href){
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  mkdirSync('.local',{recursive:true})
  execFileSync(process.execPath,['build.js'])
  const DB=localDB('.local/demo.sqlite')

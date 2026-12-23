@@ -1,3 +1,4 @@
+import {assistant,history,aiSettings} from './assistant.js'
 import {starter} from './sample.js'
 import {to64,from64,encode} from './codec.js'
 import * as Y from 'yjs'
@@ -20,7 +21,7 @@ function identity(req){
   }
   return {uid,email,name:name||email.split('@')[0]}
 }
-export async function api(request,db){
+export async function api(request,db,env={},fromPlugin=false){
   const respond=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}})
   try{
     check(request.method==='POST'&&request.headers.get('content-type')==='application/json','JSON required',400)
@@ -28,10 +29,16 @@ export async function api(request,db){
     const me=identity(request)
     const raw=await request.text()
     check(raw.length<650000,'Request too large',413)
-    const b=JSON.parse(raw), {op,project:p='',room:r=''}=b
+    const b=JSON.parse(raw), {op}=b
     const q=(sql,...params)=>db.prepare(sql).bind(...params)
     const all=async(...args)=>(await q(...args).all()).results
     const one=(...args)=>q(...args).first()
+    if(fromPlugin){
+      const target=await one('SELECT project,room FROM assistant WHERE id=? AND kind=?',b.id,'plugin')
+      check(target,'Request not found',404)
+      b.project=target.project;b.room=target.room
+    }
+    const {project:p='',room:r=''}=b
     if(op==='init'){
       await q('INSERT OR REPLACE INTO people VALUES(?,?,?)',me.uid,me.email,me.name).run()
       const projects=await all('SELECT id,title,sample,owner=? AS mine FROM projects WHERE owner=? OR id IN (SELECT project FROM access WHERE email=? AND role<>?) ORDER BY created DESC',me.uid,me.uid,me.email,'none')
@@ -39,7 +46,7 @@ export async function api(request,db){
     }
     if(op==='create'){
       const pid=id(), general=id(), now=Date.now()
-      let batch=[q('INSERT INTO projects VALUES(?,?,?,?,?)',pid,clean(b.title,50),me.uid,+!!b.sample,now),
+      let batch=[q('INSERT INTO projects(id,title,owner,sample,created) VALUES(?,?,?,?,?)',pid,clean(b.title,50),me.uid,+!!b.sample,now),
         q('INSERT INTO rooms VALUES(?,?,?)',general,pid,'General')]
       if(b.sample){
         const files=starter(), page=id()
@@ -66,6 +73,10 @@ export async function api(request,db){
       .map(room=>({...room,role:permissions.get(room.id)??role})).filter(room=>room.role!=='none')
     check(role!=='none'||rooms.length)
     const current=rooms.find(x=>x.id===r)
+    const ai=aiSettings(project,env,owner,write)
+    if(op.startsWith('ai:')){
+      return respond(await assistant({op,b,q,one,all,check,clean,me,project,owner,ai,current,env,fromPlugin}))
+    }
     if(op==='grant'||op==='members'){
       check(owner)
       check(!r||current,'Chat not found',404)
@@ -93,11 +104,11 @@ export async function api(request,db){
           changes.push({...next,id:file.id})
         }
       }
-      const messages=room?(await all('SELECT * FROM messages WHERE room=? ORDER BY stamp DESC,rowid DESC LIMIT 200',room.id)).reverse():[]
+      const messages=room?await history(all,room.id,role!=='none'):[]
       const now=Date.now()
       if(b.pulse) await q('INSERT OR REPLACE INTO presence VALUES (?,?,?,?)',p,me.uid,room?.id||'',now).run()
       const online=await all('SELECT people.id,people.name FROM presence JOIN people ON person=people.id WHERE project=? AND stamp>? AND (room=? OR ?=1) ORDER BY people.name',p,now-35000,room?.id||'',+(role!=='none'))
-      return respond({project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online})
+      return respond({project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online,ai})
     }
     if(op==='send'){
       check(current&&['editor','owner'].includes(current.role))

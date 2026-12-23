@@ -1,3 +1,5 @@
+import {AssistantDialog,AiMessage} from './Assistant.jsx'
+import {Bot} from 'lucide-react'
 import React,{useState as state,useRef,useEffect as effect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Users,UserPlus,CloudCheck,CloudOff,ChevronDown,Plus,Folder,FileText,FileCode2,Image,Hash,MessageSquare,PanelLeft,Maximize2,Minimize2,Eye,CodeXml,X,Check,Copy,Link2,Download,FolderPlus,Upload,Paperclip,SendHorizontal,ChevronRight,LockKeyhole,Ellipsis,Monitor,Smartphone,RefreshCw,Braces,AtSign,Layers,SquareCode,UserRound,MessagesSquare,Trash2,Globe,FilePlus2} from 'lucide-react'
@@ -87,7 +89,7 @@ function App(){
  const [info,setInfo]=state(),[data,setData]=state(),[status,setStatus]=state('Connecting…'),[fatal,setFatal]=state('')
  const [fileId,selectFile]=state(),[modal,setModal]=state(''),[scope,setScope]=state(''),[notice,notify]=state('')
  const [pane,setPane]=state(params.has('room')?'chat':'code'),[full,expand]=state(''),[narrow,resize]=state(false),[previewKey,refresh]=state(0)
- const [draft,setDraft]=state({}),[attachment,attach]=state(null),[submitting,setSubmitting]=state(false),[collapsed,collapse]=state(false)
+ const [draft,setDraft]=state({}),[attachment,attach]=state(null),[submitting,setSubmitting]=state(false),[aiTask,setTask]=state(null)
  const session=useRef(),upload=useRef(),messages=useRef(),timeout=useRef(),follow=useRef(true),newFile=useRef()
  function toast(text){notify(text);clearTimeout(timeout.current);timeout.current=setTimeout(()=>notify(''),3000)}
  const start=async()=>{
@@ -110,7 +112,7 @@ function App(){
  }
  effect(()=>{start();return()=>session.current?.stop()},[])
  const rid=data?.room?.id
- effect(()=>{attach(null);follow.current=true},[rid])
+ effect(()=>{attach(null);follow.current=true;setModal(old=>old==='assistant'?'':old)},[rid])
  effect(()=>{if(messages.current&&follow.current)messages.current.scrollTop=messages.current.scrollHeight},[rid,data?.messages.at(-1)?.id,pane])
  if(fatal||!data)return <main className="loading">{logo}<p>{fatal||status}</p>{fatal&&<a href="/">Open my projects</a>}</main>
  const {project,files,docs,rooms,room,online}=data
@@ -119,6 +121,8 @@ function App(){
  const openFile=id=>{selectFile(id);setPane('code');expand('')}
  const openRoom=id=>{session.current.choose(id);setPane('chat');history.replaceState(null,'',route(project.id,id))}
  const showAccess=(s='')=>{setScope(s);setModal('access')}
+ const askAI=(task=null)=>{setTask(task);setModal('assistant')}
+ const canAsk=room && room.role!=='viewer' && data.ai.allowed
  const close=()=>setModal('')
  const add=async(e)=>{
   e.preventDefault()
@@ -215,8 +219,8 @@ function App(){
      const previous=new Date(data.messages[i-1]?.stamp)
      return <React.Fragment key={m.id}>
       {date.toDateString()!==previous.toDateString()&&<div className="date">{date.toDateString()===new Date().toDateString()?'Today':date.toLocaleDateString()} {sample?'· Sample chat':''}</div>}
-      <article><Avatar name={m.name} sample={sample}/><div><header><strong>{m.author===me.uid?'You':m.name}</strong><time>{date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></header>
-      <div className="body">{m.body}</div>
+      <article className={m.reply?'aiReply':''}>{m.reply?<span className="avatar"><Bot size={20}/></span>:<Avatar name={m.name} sample={sample}/>}<div><header><strong>{m.author===me.uid?'You':m.name}</strong><time>{date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></header>
+      {m.kind?<AiMessage m={m} manage={canAsk&&(owner||me.uid===m.author)} open={()=>askAI(m)}/>:<div className="body">{m.body}</div>}
       {linked&&<button className="attach" onClick={()=>openFile(linked.id)}><FileIcon name={linked.name}/>{linked.name}</button>}</div></article>
      </React.Fragment>
     })}
@@ -225,10 +229,11 @@ function App(){
     <form className="compose" onSubmit={send}>
     {attachment&&<button type="button" className="attach" onClick={()=>attach(null)}>{attachment.name}<X/></button>}
     <textarea rows={2} maxLength={4000} placeholder={'Message #'+room.title} aria-label="Message" value={draft[rid]||''} disabled={submitting} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.innerWidth>760){send(e)}}} onChange={e=>setDraft({...draft,[rid]:e.target.value})}/>
-    <footer>{file&&<Icon type="button" title="Attach a project file reference" onClick={()=>setModal('attach')}><Paperclip/></Icon>}<div className="push"/><button className="send" aria-label="Send message" disabled={!draft[rid]?.trim()||submitting}><SendHorizontal/></button></footer>
+    <footer>{(canAsk||owner)&&<button type="button" className="ask" onClick={()=>askAI()}><Bot/>{canAsk?'Ask AI':'AI access'}</button>}{file&&<Icon type="button" title="Attach a project file reference" onClick={()=>setModal('attach')}><Paperclip/></Icon>}<div className="push"/><button className="send" aria-label="Send message" disabled={!draft[rid]?.trim()||submitting}><SendHorizontal/></button></footer>
     </form>)}
   </section>
   <nav>{[['files',Folder,'Project'],...chatOnly?[]:[['code',CodeXml,'Code'],['preview',Eye,'Preview']],['chat',MessageSquare,'Chat']].map(([p,I,label])=><button key={p} className={pane===p?'selected':''} onClick={()=>setPane(p)}><I/>{label}</button>)}</nav>
+  {modal==='assistant'&&room&&(canAsk||owner)&&<AssistantDialog key={rid} Modal={Modal} data={data} task={aiTask} me={me} seed={draft[rid]} close={close} synced={synced} refresh={()=>session.current.sync()} autoScroll={()=>{follow.current=true}}/>}
   {modal==='access'&&<Access {...{data,scope,setScope,close,me,toast}}/>}
   {['file','room','create'].includes(modal)&&<Modal heading={{file:'New file',room:'New chat',create:'New project'}[modal]} close={close}><form onSubmit={add}>
   <label>{{file:'File path',room:'Chat name',create:'Project name'}[modal]}<input autoFocus name="name" required maxLength={modal==='file'?120:40} placeholder={{file:'index.html',room:'Feature ideas',create:'My website'}[modal]}/></label>
