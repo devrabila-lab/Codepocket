@@ -11,6 +11,8 @@ Use Node.js 24 and npm. Run `npm ci` then `npm run demo -- --partners`. Keep the
 3. In a separate private window, first select http://127.0.0.1:3000/demo?as=sam then open the copied link in that window. Read the earlier chat and check who has control. Close the panel, open Code, add the button and wait for sync. Post what changed. Verify Alex's Preview and the earlier chat. The owner can take control back. Use separate browser profiles for more than two people.
 4. To try an optional shared model, install a compatible Codex CLI, run `npm run setup:ai` and use `npm run demo -- --team-codex`. This downloads a small local Qwen model. It can be wrong. One person can steer or stop a local turn at a time. No account or model is required for direct edits.
 
+See the [computer and Android checklist](LIVE-TEST.md) to prepare a private host, check the configuration and record a two-account run.
+
 ## Use independent logins
 
 Use the [standalone GitHub App setup](README.md#team-setup-on-your-own-host) on a single HTTPS server with persistent SQLite storage. Restrict the host allowlist to the team's GitHub logins. Only enable repository write permissions if using repository sync. Create the project, copy its ID from the project URL, then set `POCKET_CODEX_PROJECTS` in the server's private .env.local to the comma-separated list of approved IDs. Restart with `npm start`. Leave POCKET_CODEX_MODEL unset for the project bridge alone. Set it to bundled only for the optional local model after setup. The Sites adapter does not implement these standalone endpoints.
@@ -55,10 +57,11 @@ npm run build
 node integration/mobile.mjs
 node integration/partners.mjs
 node integration/partners.mjs --codex
+node integration/partners.mjs --paired --codex
 node integration/transport.js
 node integration/preview.mjs
 ```
 
-The Codex flag starts two isolated official Codex App Server clients and invokes MCP tools programmatically. Tested with CLI 0.172.0-alpha.2. The transport test uses a loopback model fixture. The browser test needs Python with Playwright and Chromium at /usr/bin/chromium. Set CP_SCREENSHOTS to an existing absolute folder to save test images.
+The paired flag exercises Android pairing endpoints for both test identities and signs out both browsers before the handoff. It cannot test Android WebView or real OAuth. The Codex flag starts two isolated official Codex App Server clients and invokes MCP tools programmatically. Tested with CLI 0.172.0-alpha.2. The transport test uses a loopback model fixture. The browser test needs Python with Playwright and Chromium at /usr/bin/chromium. Set CP_SCREENSHOTS to an existing absolute folder to save test images.
 
 For a live acceptance check use two independent approved accounts with different verified emails on a private host and two supported clients. Start with an empty test project. A writes a heading and posts a unique handoff phrase. B must have no access before invitation. Invite B halfway through. From B's own client, verify the phrase and revision, add a button and post a completion note. On A, check the new revision and B's attribution. Reclaim control, remove B, and verify B loses access. Do not count the offline integrations as this live check.

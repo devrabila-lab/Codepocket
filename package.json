@@ -8,6 +8,7 @@
     "dev": "node local.js",
     "start": "npm run build && node --env-file-if-exists=.env.local standalone.js",
     "test": "node --test test/*.js",
+    "check:live": "node --env-file-if-exists=.env.local integration/live-check.mjs",
     "demo": "node local.js",
     "setup:ai": "npm ci --prefix model --ignore-scripts && node model/download.js"
   },
