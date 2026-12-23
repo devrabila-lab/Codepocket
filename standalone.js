@@ -153,4 +153,4 @@ createServer(async(req,res)=>{
   res.writeHead(result.status,Object.fromEntries(result.headers))
   res.end(Buffer.from(await result.arrayBuffer()))
  }catch{res.writeHead(500);res.end('Request failed. Check server configuration and sign in again.')}
-}).listen(port,loopback?'127.0.0.1':'0.0.0.0',()=>console.log('CodePocket running at '+site.origin))
+}).listen(port,loopback||process.env.POCKET_LOOPBACK==='1'?'127.0.0.1':'0.0.0.0',()=>console.log('CodePocket running at '+site.origin))
