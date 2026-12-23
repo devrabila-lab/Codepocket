@@ -77,7 +77,17 @@ createServer(async(req,res)=>{
   const c=cookies(req)
   function redirect(path,value){res.writeHead(302,{Location:path,'Set-Cookie':value});res.end()}
   if(url.pathname==='/signout-with-chatgpt'){
-   sessions.delete(c.session);return redirect('/',cookie('session','',0))
+   const phone=sessions.get(c.session)?.phone
+   sessions.delete(c.session)
+   if(!team)return redirect('/',cookie('session','',0))
+   // A redirect to / would immediately start another GitHub login on shared phones.
+   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':cookie('session','',0),
+    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
+   return res.end(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Signed out of CodePocket</title><body style="font:17px/1.6 system-ui;max-width:28em;margin:9vh auto;padding:22px;color:#242036">
+    <h1>Signed out of CodePocket</h1>${phone?
+     '<p>Tap Lock &amp; switch. Choose this profile again and tap Forget this profile before pairing again.</p>':
+     '<p>Paired Android profiles stay signed in. On a shared device, also sign out of GitHub in this browser.</p><a href="/">Sign in to CodePocket</a>'}</body></html>`)
   }
   if(url.pathname==='/mcp'){res.writeHead(404);return res.end()}
   let user={id:'owner',name:'Local owner',email:'owner@localhost.test',token:process.env.GITHUB_TOKEN}
@@ -131,7 +141,7 @@ createServer(async(req,res)=>{
      path='/?'+new URLSearchParams({project,room,team:'1'})
     }
     pendingLogins.set(state,{path,until:Date.now()+600000})
-    return redirect('https://github.com/login/oauth/authorize?'+new URLSearchParams({state,client_id:process.env.GITHUB_CLIENT_ID,redirect_uri:callback}),cookie('nonce',state,600))
+    return redirect('https://github.com/login/oauth/authorize?'+new URLSearchParams({state,client_id:process.env.GITHUB_CLIENT_ID,redirect_uri:callback,prompt:'select_account'}),cookie('nonce',state,600))
    }
   }
   const headers=new Headers({'oai-authenticated-user-id':user.id,'oai-authenticated-user-email':user.email,'oai-authenticated-user-full-name':user.name})

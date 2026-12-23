@@ -34,7 +34,28 @@ async function actor(name){
  const nonce=resp.headers.get('set-cookie').split(';')[0]
  const state=new URL(resp.headers.get('location')).searchParams.get('state')
  const login=await fetch(host+'/login/return?code='+name+'&state='+state,{headers:{cookie:nonce},redirect:'manual'})
- const cookie=login.headers.get('set-cookie').split(';')[0]
+ let cookie=login.headers.get('set-cookie').split(';')[0]
+ if(process.argv.includes('--paired')){
+  // Exercise the HTTP contract used by Android, with a separate session per profile.
+  const get=path=>fetch(host+path,{headers:{cookie},redirect:'manual'})
+  const pair=await get('/mobile/pair')
+  assert.equal(pair.status,200)
+  const html=await pair.text()
+  assert.ok(html.includes('Pair @'+name+'<'))
+  const ticket=html.match(/[0-9a-f]{24}/)?.[0]
+  assert.ok(ticket)
+  const redeemed=await fetch(host+'/mobile/redeem',{method:'POST',headers:{Origin:host,'Content-Type':'text/plain'},body:ticket})
+  assert.equal(redeemed.status,200)
+  const phone=await redeemed.json()
+  assert.equal(phone.login,name)
+  const logout=await get('/signout-with-chatgpt')
+  assert.equal(logout.status,200,'Signing out must stop before the next login')
+  assert.equal(logout.headers.get('location'),null)
+  assert.ok(logout.headers.get('set-cookie').includes('Max-Age=0'))
+  const next=await get('/mobile/pair')
+  assert.equal(new URL(next.headers.get('location')).searchParams.get('prompt'),'select_account')
+  cookie='session='+phone.session
+ }
  let token
  async function api(op,body={},status=200){
   const res=await fetch(host+'/api',{method:'POST',headers:{'Content-Type':'application/json',Origin:host,cookie},body:JSON.stringify({op,project:'work',room:'room',...body})})
@@ -104,5 +125,7 @@ try{
  assert.equal((await b.tool('read_team_chat')).lead.name,'alex')
  await a.api('grant',{email:'sam@demo.test',role:'remove',room:''})
  await b.tool('read_team_chat',{},401)
+ await b.api('team:view',{},403)
+ if(process.argv.includes('--paired'))console.log('Two paired HTTP sessions passed after both browsers signed out.')
  console.log('Two authenticated test users passed. Read ongoing thread, transfer control, add shared file, edit, revision conflict, attribution and removal.')
 }finally{for(const client of clients)client.close();child.kill();rmSync(dir,{recursive:true,force:true})}

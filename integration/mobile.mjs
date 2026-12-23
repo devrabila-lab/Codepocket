@@ -74,7 +74,9 @@ try{
  await act('disconnect',{version})
  assert.equal((await call('read_team_chat')).status,401)
  console.log('Passed room-bound MCP read, contribution, attribution and revocation.')
- await get('/signout-with-chatgpt','session='+mobile.session)
+ const signedOut=await get('/signout-with-chatgpt','session='+mobile.session)
+ assert.equal(signedOut.status,200)
+ assert.ok((await signedOut.text()).includes('Forget this profile'))
  assert.equal((await post('/mobile/status',mobile.watch)).status,401)
  console.log('Passed mobile pairing, replay prevention, browser independence and sign-out.')
 }finally{
