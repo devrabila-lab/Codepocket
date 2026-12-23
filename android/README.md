@@ -1,6 +1,6 @@
 # CodePocket for Android
 
-This Android 10+ preview combines the existing three-profile team client with a direct GitHub client. [Download the signed preview](https://github.com/devrabila-lab/Codepocket/releases/download/android-v0.2.0-preview/CodePocket-0.2.0-preview.apk) and check the SHA-256 file alongside it. Open the APK on the phone. If Android asks, allow installation from the browser or file manager you used, then turn that permission off again. A locally built app signed with a different key cannot update this installation. Back up pending work before uninstalling.
+This Android 10+ preview combines the existing three-profile team client with a direct GitHub client. [Download the signed preview](https://raw.githubusercontent.com/devrabila-lab/Codepocket/android-v0.2.0-preview/android/downloads/CodePocket-0.2.0-preview.apk) and check the SHA-256 file alongside it. Open the APK on the phone. If Android asks, allow installation from the browser or file manager you used, then turn that permission off again. A locally built app signed with a different key cannot update this installation. Back up pending work before uninstalling.
 
 The project is MIT-licensed. No paid AI service, Firebase account or app subscription is required. Your chosen hosting and Codex plan may have separate costs. This is a test build. Use a test repository first.
 
