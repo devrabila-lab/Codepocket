@@ -1,33 +1,37 @@
 {
- "name": "codepocket",
- "version": "1.0.0",
- "type": "module",
- "private": true,
- "scripts": {
-  "build": "node build.js",
-  "dev": "node local.js",
-  "start": "node local.js",
-  "test": "node --test test/*.js"
- },
- "dependencies": {
-  "@codemirror/commands": "^6.11.2",
-  "@codemirror/lang-css": "^6.3.1",
-  "@codemirror/lang-html": "^6.4.12",
-  "@codemirror/lang-javascript": "^6.2.5",
-  "@codemirror/lang-markdown": "^6.5.3",
-  "@codemirror/language": "^6.13.1",
-  "@codemirror/state": "^6.7.6",
-  "@codemirror/view": "^6.44.4",
-  "@fontsource-variable/inter": "^5.3.2",
-  "@fontsource/jetbrains-mono": "^5.3.1",
-  "@lezer/highlight": "^1.2.5",
-  "esbuild": "^0.28.2",
-  "fflate": "^0.8.4",
-  "lucide-react": "^1.96.0",
-  "react": "^19.3.1",
-  "react-dom": "^19.3.1",
-  "y-codemirror.next": "^0.3.6",
-  "y-protocols": "^1.0.7",
-  "yjs": "^13.6.33"
- }
+  "name": "codepocket",
+  "version": "3.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node local.js",
+    "start": "npm run build && node --env-file-if-exists=.env.local standalone.js",
+    "test": "node --test test/*.js",
+    "demo": "node local.js",
+    "setup:ai": "npm ci --prefix model --ignore-scripts && node model/download.js"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "diff": "^9.0.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "y-codemirror.next": "^0.3.6",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "license": "MIT"
 }

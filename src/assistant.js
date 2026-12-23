@@ -7,7 +7,8 @@ const deadline=90000
 export function aiSettings(project,env,owner,write){
   // Only explicitly approved projects can use site-funded API calls.
   const funded=!!env.OPENAI_API_KEY && (env.OPENAI_PROJECT_IDS||'').split(',').map(x=>x.trim()).includes(project.id)
-  return {mode:project.ai_mode, funded, allowed:write && (project.ai_mode==='editors'||(owner && project.ai_mode==='owner'))}
+  const custom=!!(env.STANDALONE&&(env.AI_BASE_URL||env.LOCAL_GENERATE)&&env.AI_MODEL)
+  return {mode:project.ai_mode, funded:funded||custom, model:custom?env.AI_MODEL:'OpenAI', standalone:!!env.STANDALONE, allowed:write && (project.ai_mode==='editors'||(owner && project.ai_mode==='owner'))}
 }
 
 export async function history(all,room,canReadFiles,limit=200){
@@ -21,10 +22,23 @@ export async function history(all,room,canReadFiles,limit=200){
     items.push({id,author,name,body:question,file,stamp,kind,state:expired?'failed':state})
     if(state==='answered')items.push({id:id+'-answer',reply:id,body:answer,stamp:finished,kind,author:'assistant',name:responder,file,question})
   }
-  return items.sort((a,b)=>a.stamp-b.stamp).slice(-limit)
+  items.sort((a,b)=>a.stamp-b.stamp)
+  return limit<0?items:items.slice(-limit)
 }
 
 async function generate(env,context){
+  if(env.STANDALONE&&env.LOCAL_GENERATE)return env.LOCAL_GENERATE(instructions,context)
+  if(env.STANDALONE&&env.AI_BASE_URL&&env.AI_MODEL){
+    const url=new URL(env.AI_BASE_URL.replace(/\/$/,'')+'/chat/completions')
+    if(url.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('HTTPS required')
+    const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(80000),
+      headers:{'Content-Type':'application/json',...(env.AI_API_KEY?{Authorization:'Bearer '+env.AI_API_KEY}:{})},
+      body:JSON.stringify({model:env.AI_MODEL,messages:[{role:'system',content:instructions},{role:'user',content:context}],max_tokens:1500,stream:false})})
+    if(!response.ok)throw Error('Model unavailable')
+    const answer=(await response.json()).choices?.[0]?.message?.content?.trim()
+    if(!answer)throw Error('Missing reply')
+    return answer.slice(0,16000)
+  }
   const res=await fetch('https://api.openai.com/v1/responses',{
     method:'POST',signal:AbortSignal.timeout(55000),
     headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},

@@ -1,3 +1,4 @@
+import {github} from './github.js'
 import {assistant,history,aiSettings} from './assistant.js'
 import {starter} from './sample.js'
 import {to64,from64,encode} from './codec.js'
@@ -21,7 +22,7 @@ function identity(req){
   }
   return {uid,email,name:name||email.split('@')[0]}
 }
-export async function api(request,db,env={},fromPlugin=false){
+export async function api(request,db,env={},fromPlugin=false,connector){
   const respond=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}})
   try{
     check(request.method==='POST'&&request.headers.get('content-type')==='application/json','JSON required',400)
@@ -73,6 +74,21 @@ export async function api(request,db,env={},fromPlugin=false){
       .map(room=>({...room,role:permissions.get(room.id)??role})).filter(room=>room.role!=='none')
     check(role!=='none'||rooms.length)
     const current=rooms.find(x=>x.id===r)
+    if(op==='export'){
+      check(owner)
+      const chats=[]
+      for(const room of rooms){
+        const messages=await history(all,room.id,true,-1)
+        chats.push({title:room.title,messages:messages.map(({name,body,stamp,kind,state})=>({name,body,stamp,kind,state}))})
+      }
+      return respond({format:1,project:project.title,chats,repository:await one('SELECT repo,branch,codex FROM repositories WHERE project=?',p)})
+    }
+    if(op.startsWith('git:')){
+      check(write)
+      const origin=request.headers.get('origin')
+      check(origin===new URL(request.url).origin,'Use the signed-in CodePocket site.')
+      return respond(await github({b,p,me,owner,q,one,all,check,clean,connector}))
+    }
     const ai=aiSettings(project,env,owner,write)
     if(op.startsWith('ai:')){
       return respond(await assistant({op,b,q,one,all,check,clean,me,project,owner,ai,current,env,fromPlugin}))
@@ -108,7 +124,8 @@ export async function api(request,db,env={},fromPlugin=false){
       const now=Date.now()
       if(b.pulse) await q('INSERT OR REPLACE INTO presence VALUES (?,?,?,?)',p,me.uid,room?.id||'',now).run()
       const online=await all('SELECT people.id,people.name FROM presence JOIN people ON person=people.id WHERE project=? AND stamp>? AND (room=? OR ?=1) ORDER BY people.name',p,now-35000,room?.id||'',+(role!=='none'))
-      return respond({project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online,ai})
+      const repository=role==='none'?null:await one('SELECT repo,branch,codex FROM repositories WHERE project=?',p)
+      return respond({repository,project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online,ai})
     }
     if(op==='send'){
       check(current&&['editor','owner'].includes(current.role))
@@ -145,6 +162,6 @@ export async function api(request,db,env={},fromPlugin=false){
   }catch(e){
     if(String(e).includes('UNIQUE constraint'))return respond({error:'That name is already in use.'},409)
     if(!e.status) console.error('CodePocket operation failed',e.name)
-    return respond({error:e.status?e.message:'Could not complete request.'},e.status||500)
+    return respond({connect:e.connect?'/signin-with-chatgpt?return_to='+encodeURIComponent(new URL(request.headers.get('referer')||request.url).pathname.replace(/^\/+/, '/')):undefined,error:e.status?e.message:'Could not complete request.'},e.status||500)
   }
 }

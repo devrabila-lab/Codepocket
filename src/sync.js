@@ -4,7 +4,7 @@ import {to64,from64} from './codec.js'
 export async function api(op,body={}){
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,op})})
  const json=await res.json()
- if(!res.ok)throw Object.assign(new Error(json.error),{status:res.status})
+ if(!res.ok)throw Object.assign(new Error(json.error),{status:res.status,connect:json.connect})
  return json
 }
 export function shared(project,room,render,report,denied){

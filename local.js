@@ -10,6 +10,8 @@ export function localDB(file=':memory:'){
    sql.exec(readFileSync('drizzle/0000_shared.sql','utf8'))
  if(!sql.prepare("SELECT name FROM sqlite_master WHERE name='assistant'").get())
    sql.exec(readFileSync('drizzle/0001_assistant.sql','utf8'))
+ if(!sql.prepare("SELECT name FROM sqlite_master WHERE name='repositories'").get())
+   sql.exec(readFileSync('drizzle/0002_repository.sql','utf8'))
  return {prepare(s){const stmt=sql.prepare(s)
    return {bind(...a){return {first:()=>stmt.get(...a),all:()=>({results:stmt.all(...a)}),run:()=>({meta:stmt.run(...a)})}}}},
    batch(queries){sql.exec('BEGIN');try{const results=queries.map(q=>q.run());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}}

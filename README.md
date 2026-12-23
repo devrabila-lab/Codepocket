@@ -1,31 +1,66 @@
 # CodePocket
 
-A private, mobile-friendly workspace for co-editing small text projects and discussing them in multiple chats. This app has its own files and conversations. It can hand off selected questions to ChatGPT and Codex. It does not import or control native Codex Cloud threads.
+A mobile-friendly, MIT-licensed shared coding workspace. Run it on your own computer with Node and SQLite. OpenAI, ChatGPT and a paid AI plan are optional. Project files are plain text and proposed changes use normal GitHub branches and pull requests.
 
-## Using the private site
+## Run independently
 
-1. Open the project picker next to the logo. The Horizon starter has an example conversation and editable files. Choose New project to start fresh.
-2. Use the plus or upload button beside Files. Names can include folders, for example src/main.js. The preview supports HTML with linked CSS and local SVG backgrounds. Scripts are disabled. Download ZIP exports your current project files. Only open downloaded code you trust.
-3. When you decide to collaborate, first allow your teammates to open the private app in Sites sharing settings. They only need visitor access to the site. Inside the app use Invite, or the person icon in a chat. Enter the email they use to sign in, select a permission and choose Add person. Copy the link and send it to them yourself. Links alone grant no permissions.
-4. Use Manage access to change a role or remove all access. The project owner manages permissions. Project viewers can read chats, view files and export them. Editors can also edit files, create chats and reply. Chat permissions override the project default. Chat-only guests can read or reply in the selected room, including existing messages, without file access. Setting a chat to No access hides it from a project member. Removing a chat override restores the project default. Removing a project member also removes every direct chat grant.
-5. Avoid sharing secrets. Access changes take effect on the next request and cannot recall copies. A shared phone should use separate signed-in browser sessions. Sign out before handing it over.
+Use Node.js 24 and npm. From a checkout run
 
-## Shared assistant
+```sh
+npm ci
+npm test
+npm start
+```
 
-Open a chat, choose **Ask AI**, and write a question. You can select one synced file and include up to six recent excerpts. Check the material first. Request snapshots can include sensitive content. File-based questions and answers are visible only to people who can read both the project files and that room. Text-only requests are visible to everyone in the room, including chat guests. The assistant never automatically applies or executes code.
+Open http://127.0.0.1:3000. Single-user mode binds only to loopback. Anyone using that local computer can access it. For users with separate identities see the team setup below. The optional command `npm run demo` uses an isolated local database and test identities. Never expose the demo to the internet.
 
-- **ChatGPT or Codex** works through the private CodePocket plugin. Create a request and copy the instruction. In ChatGPT or Codex with the plugin connected, paste the request and authorize the reply. The plugin reads that specific question and selected context, then posts an answer back to the same room. The requester or project owner can complete a pending request. This is a manual handoff. No background agent watches your projects. If you cannot connect the plugin, use **Share an answer manually** to review and copy the context and paste back a response under your name.
-- **On-device AI** appears only when the browser reports a ready LanguageModel through its Prompt API. The requesting browser generates the response, then posts it for teammates. The device label indicates the path chosen by the sender, not independent verification of a model.
-- **Automatic OpenAI replies** appear for projects explicitly enabled with a server-side OPENAI_API_KEY and a comma-separated OPENAI_PROJECT_IDS allowlist. Use the OpenAI Developers connection to configure the key securely in Sites. Copy the project ID under Ask AI → Access. An optional OPENAI_MODEL selects the model. The default is gpt-5-mini. Automatic replies send selected context to the OpenAI Responses API with storage disabled and can incur API charges. Requests are capped at six per sender per method per minute and 60 automatic requests across the site in a rolling hour. Set billing limits separately.
+## Get automatic replies without an API subscription
 
-The owner can set **Ask AI → Access** to owner and editors, owner only, or off. In all cases the requester also needs permission to reply in the current chat. Turning off access does not erase past messages. Pending context is cleared when the request is completed or cancelled. CodePocket stores questions and answers in its database. Cancellation prevents a late reply from being published but cannot undo a send to a model.
+Stop the server, then run
 
-## Local development
+```sh
+npm run setup:ai
+node model/check.js
+npm start
+```
 
-Use Node 24, then run `npm ci`, `npm test`, and `npm start`. Open http://127.0.0.1:3000 in a normal and private window. Local mode uses demonstration identities. In the first window as Alex, invite sam@demo.test. In the second open http://127.0.0.1:3000/demo?as=sam then follow the project link. The profile menu also offers Lee. Changes persist in .local/demo.sqlite. Never expose the demo server to a network.
+This downloads the optional node-llama-cpp runtime and the 491 MB Qwen2.5-Coder 0.5B Instruct Q4_K_M model from the official Qwen repository on Hugging Face. The setup verifies its checksum. The CPU model runs on the server and needs a compatible prebuilt runtime. Choose Ask AI in a chat. Local Qwen becomes the default and can answer one question at a time. For this small model the app sends up to 5,000 file characters and a limited conversation excerpt. Review suggestions before using them. Set LOCAL_AI=off to disable it.
 
-## Architecture and limits
+On supported browsers, choose Qwen under Answer with to use WebGPU on the device. This optional download includes roughly 310 MB of weights plus the WebLLM runtime and needs over 1 GB of GPU memory. The browser downloads assets from jsDelivr, GitHub and Hugging Face. Questions and answers still sync to the project's server. The browser may also offer its own built-in AI. No subscription is required for local inference. Hardware, network and hosting costs depend on your setup.
 
-The hosted Worker uses ChatGPT Sites authenticated user headers and D1. Only deploy behind the trusted Sites identity boundary. The local server and its test identities are excluded from the Worker. The SQL migration lives in drizzle. Run `npm run build` to bundle the client, Worker and migration. A new Sites deployment needs its own project ID.
+For a different model, set AI_BASE_URL and AI_MODEL in an ignored .env.local file and restart. A compatible server must accept the chat completions API. For example, with Ollama running and the chosen model installed locally, use
 
-Yjs merges edits from CodeMirror, with optimistic revision checks in SQLite. Updates are sent after a short delay and pulled approximately every two seconds while visible. Wait for Synced before closing a tab. Disconnected changes remain in memory only. A project supports 30 text files, imports up to 100 KB per file and a bounded document history. The chat displays the latest 200 messages. Access grants match the verified sign-in email. Check permissions after an organizational email change.
+```ini
+AI_BASE_URL=http://127.0.0.1:11434/v1
+AI_MODEL=qwen2.5-coder:1.5b
+```
+
+If your server needs authentication configure AI_API_KEY in your private runtime environment. Remote endpoints require HTTPS. Only enable providers authorized to receive project content. Paid providers may bill the operator for every permitted user's requests. The app also supports copying selected context into any assistant and sharing the reviewed reply. No assistant automatically edits or executes code.
+
+## Team setup on your own host
+
+1. Deploy to a private server behind HTTPS with persistent storage for .local. Forward requests to its internal port 3000, preserving the original Host and Origin. Keep the internal port private.
+2. Register a GitHub App you own. Set the user authorization callback to your public origin followed by /login/return. Enable read access to email addresses, repository metadata read access, and read/write access to contents and pull requests. Install the app on only the intended repositories.
+3. Configure APP_ORIGIN (for example https://code.example.com), GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and GITHUB_USERS (comma-separated allowed GitHub logins) in your server environment. Start with npm start. Each person signs in to GitHub independently. Sessions are in memory, expire after one hour and are cleared when the process restarts. For loopback-only use without team login, the operator can set GITHUB_TOKEN in the environment to access their own repositories.
+4. Use Invite to grant project editor or viewer permissions by verified primary email. A chat can override project permissions. A chat-only guest cannot access project files. Sharing a link does not grant access. Keep your own private credentials out of the repository.
+
+## Start with a Codex Cloud project
+
+1. Push the Codex work to a GitHub branch. A Codex task link on its own does not include a checkout or permission to read the native thread.
+2. In CodePocket, create a blank project from the top project menu. Choose GitHub sync, select or type owner/repository and set the branch. Optionally link the original Codex task. Each project tracks one base branch.
+3. The project owner can refresh, select text files and pull them into the shared editor. This explicitly shares the selected copies with all project readers. Check for sensitive data first. Only invite people who are authorized to see it.
+4. Edit alongside teammates and discuss changes. The editor uses Yjs and polls every two seconds. Wait for Synced before leaving. Disconnected changes remain in memory only.
+5. Editors with GitHub write access can refresh the comparison, select files, review the diff, and explicitly open a pull request. The app creates a separate branch. It never pushes directly to the base branch or merges. After merging on GitHub, pull again to mark identical copies synced. Divergent copies require manual reconciliation. No automatic deletion or overwrite occurs.
+6. You can clone your repository in any editor or AI assistant. Keep using GitHub even if you stop using CodePocket.
+
+Small projects currently support 30 text files, 100 KB per imported file and under 58 KB of serialized file entries per proposal. Large repository trees may exceed the connector response limit. Split larger work into separate changes. The preview renders HTML and CSS with scripts disabled. The chat shows the latest 200 messages.
+
+## Keep your data
+
+Git contains the application source and whatever code your team submits through branches. Unsubmitted edits, chats and membership live in the workspace database. The owner can export files and all chats as a ZIP containing text files and a JSON history. Keep private exports out of public repositories. For a full standalone backup stop the server and copy .local/projects.sqlite to a private location. Restore the file on another server using the same authentication mode. Models, secrets and the database are excluded from version control.
+
+The optional Sites adapter uses a private deployment, signed-in visitor access, D1, and the visitor's GitHub connection. A site visitor must also be granted access in CodePocket. The private plugin can exchange selected requests with ChatGPT or Codex when available. The hosted site and a self-hosted instance use separate databases.
+
+## License
+
+The application is MIT licensed. Dependencies, fonts and optional model weights retain their own licenses. Qwen2.5-Coder 0.5B Instruct uses Apache 2.0. No model weights are redistributed with this source.

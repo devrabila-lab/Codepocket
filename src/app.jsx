@@ -1,3 +1,5 @@
+import {Repository} from './Repository.jsx'
+import {GitBranch} from 'lucide-react'
 import {AssistantDialog,AiMessage} from './Assistant.jsx'
 import {Bot} from 'lucide-react'
 import React,{useState as state,useRef,useEffect as effect} from 'react'
@@ -144,9 +146,17 @@ function App(){
     setDraft(old=>({...old,[rid]:''}));attach(null);follow.current=true;session.current.sync()
   }catch(e){toast(e.message)}finally{setSubmitting(false)}
  }
- function download(){
+ async function download(withChats=false){
   const entries=Object.create(null)
   for(const f of files)entries[f.name]=strToU8(docs.get(f.id).getText('code').toString())
+  if(withChats){
+   try{
+    const history=await api('export',{project:project.id})
+    let name='codepocket-history.json'
+    while(entries[name])name='_'+name
+    entries[name]=strToU8(JSON.stringify(history,null,2))
+   }catch(err){toast(err.message);return}
+  }
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([zipSync(entries)],{type:'application/zip'}))
   link.download=project.title+'.zip';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
@@ -176,11 +186,13 @@ function App(){
   <header className="top">{logo}<i className="divider"/>
     <button className="project" onClick={()=>setModal('list')}><span>{project.title}</span><ChevronDown/></button>
     <div className="push"/>
+    {write&&(owner||data.repository)&&<Icon title="GitHub sync" onClick={()=>setModal('github')}><GitBranch/></Icon>}
     <button className="online" onClick={()=>setModal('people')}><span className="dot"/>{online.length} online</button>
     <button className="primary" onClick={()=>showAccess(chatOnly?rid:'')}><UserPlus/>{owner?'Invite':'Share'}</button>
   </header>
   <aside>
    <div className="scroll">
+   {write&&(owner||data.repository)&&<button className="row git" onClick={()=>setModal('github')}><GitBranch/><span>{data.repository?.repo||'GitHub sync'}</span></button>}
    {!chatOnly&&<><div className="label"><span>Files</span><div className="push"/>{write&&<><Icon title="Import text files" onClick={()=>upload.current.click()}><Upload/></Icon><Icon title="New file" onClick={()=>setModal('file')}><Plus/></Icon></>}</div>
     <input type="file" ref={upload} hidden multiple onChange={importFiles}/>
     <div className="tree">{tree(files)}{!files.length&&<p>No files yet.</p>}</div></>}
@@ -189,7 +201,8 @@ function App(){
    </div>
    <footer>
     {owner&&<button className="row" onClick={()=>showAccess()}><Users/>Manage access</button>}
-    {!chatOnly&&<button className="row" disabled={!files.length} onClick={download}><Download/>Download ZIP</button>}
+    {!chatOnly&&<button className="row" disabled={!files.length} onClick={()=>download()}><Download/>Download ZIP</button>}
+    {owner&&<button className="row" disabled={!synced} onClick={()=>download(true)}><MessagesSquare/>Export files & chats</button>}
     <button className="profile" onClick={()=>setModal('profile')}><Avatar name={me.name}/><div><strong>{me.name}</strong><small>{chatOnly?'Chat guest':owner?'Project owner':write?'Editor':'Viewer'}</small></div><Ellipsis/></button>
    </footer>
   </aside>
@@ -233,6 +246,7 @@ function App(){
     </form>)}
   </section>
   <nav>{[['files',Folder,'Project'],...chatOnly?[]:[['code',CodeXml,'Code'],['preview',Eye,'Preview']],['chat',MessageSquare,'Chat']].map(([p,I,label])=><button key={p} className={pane===p?'selected':''} onClick={()=>setPane(p)}><I/>{label}</button>)}</nav>
+  {modal==='github'&&write&&<Repository Modal={Modal} data={data} synced={synced} close={close} refresh={()=>session.current.sync()} start={()=>setModal('create')}/>}
   {modal==='assistant'&&room&&(canAsk||owner)&&<AssistantDialog key={rid} Modal={Modal} data={data} task={aiTask} me={me} seed={draft[rid]} close={close} synced={synced} refresh={()=>session.current.sync()} autoScroll={()=>{follow.current=true}}/>}
   {modal==='access'&&<Access {...{data,scope,setScope,close,me,toast}}/>}
   {['file','room','create'].includes(modal)&&<Modal heading={{file:'New file',room:'New chat',create:'New project'}[modal]} close={close}><form onSubmit={add}>

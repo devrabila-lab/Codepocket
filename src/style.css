@@ -175,3 +175,20 @@ article>div{min-width:0;flex:1}
 .manual pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:155px}
 .block button{background:#4b4a61;color:white}
 @media(max-width:800px){.replyText{font-size:1rem}.ideas{gap:3px}.ideas button{font-size:.78rem}}
+.row.git{margin-top:15px;background:#fff;border:1px solid var(--line);color:#393458}
+.git svg{color:var(--violet)}
+dialog:has(.repo){width:min(600px,95vw)}
+.repo label{display:block;margin:12px 0}
+.repo textarea{border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:8px}
+.repo select,.repo input[type=search]{margin-top:10px}
+.repoHead,.choices label,.tip{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.repoHead{background:var(--muted);border-radius:10px;padding:12px;margin-bottom:12px}
+.repoHead div,.choices span{flex:1}
+.choices,.diff{max-height:34dvh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.choices label{cursor:pointer;display:flex;padding:11px;margin:0;border-bottom:1px solid var(--line);font-weight:470}
+.choices input{width:17px;height:17px;accent-color:var(--violet);margin:0;flex:none}
+.choices small{margin:0;max-width:36%}
+.diff pre{font: .81rem/1.6 Jet,monospace;margin:0;min-width:max-content;padding:8px}
+.add{background:#e2f7ea;color:#226346}.del{background:#ffedee;color:#85354a}
+.tip{font-size:.88rem;line-height:1.5;display:block;padding:12px;margin-bottom:12px;background:#f4f1fe;border-radius:8px}
+.tip button{display:inline;padding:0;color:var(--violet);font-weight:600}

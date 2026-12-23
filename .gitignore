@@ -4,3 +4,8 @@ node_modules/
 *.sqlite*
 .env*
 .wrangler/
+*.gguf
+.sites-runtime/
+*.pem
+*.key
+*codepocket-history.json
