@@ -1,10 +1,26 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="win.rollsgame.codepocket" android:versionCode="1" android:versionName="0.1-preview">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="win.rollsgame.codepocket" android:versionCode="2" android:versionName="0.2.0-preview">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
- <application android:label="CodePocket" android:icon="@drawable/logo" android:theme="@style/Theme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
- <activity android:name=".Home" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <application android:enableOnBackInvokedCallback="false" android:label="CodePocket" android:icon="@drawable/icon" android:theme="@style/Theme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+ <activity android:name=".MainActivity" android:exported="true" android:theme="@style/AppTheme"
+   android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+   android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
+  <intent-filter>
+   <action android:name="android.intent.action.MAIN"/>
+   <category android:name="android.intent.category.LAUNCHER"/>
+  </intent-filter>
+  <intent-filter>
+   <action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <category android:name="android.intent.category.BROWSABLE"/>
+   <data android:scheme="codepocket" android:host="join"/>
+  </intent-filter>
+ </activity>
+ <service android:name=".ActivityJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
+ <activity android:name=".Home" android:exported="false"/>
  <activity android:name=".Slot1" android:process=":profile1" android:exported="false" android:windowSoftInputMode="adjustResize"/>
  <service android:name=".Alerts1" android:process=":profile1" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
  <activity android:name=".Slot2" android:process=":profile2" android:exported="false" android:windowSoftInputMode="adjustResize"/>

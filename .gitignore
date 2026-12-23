@@ -14,3 +14,7 @@ android/out.*/
 *.keystore
 *.apk
 *.idsig
+*.p12
+*.password
+android/out/
+android/local.properties
