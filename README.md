@@ -2,6 +2,8 @@
 
 A mobile-friendly, MIT-licensed shared coding workspace. Run it on your own computer with Node and SQLite. OpenAI, ChatGPT and a paid AI plan are optional. Project files are plain text and proposed changes use normal GitHub branches and pull requests.
 
+[Why Rolls Labs built CodePocket and how to try it with your team](CODEPOCKET-GUIDE.md)
+
 ## Work with a partner
 
 [Start a shared chat, add a teammate midway, connect separate Codex clients and pair Android profiles](PARTNERS.md). Try the two-person demo with `npm ci` and `npm run demo -- --partners`. This preview keeps its own shared thread. Each connected project editor can add and edit the same working files. Native private Codex Cloud history stays separate.
