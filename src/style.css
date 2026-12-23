@@ -192,3 +192,18 @@ dialog:has(.repo){width:min(600px,95vw)}
 .add{background:#e2f7ea;color:#226346}.del{background:#ffedee;color:#85354a}
 .tip{font-size:.88rem;line-height:1.5;display:block;padding:12px;margin-bottom:12px;background:#f4f1fe;border-radius:8px}
 .tip button{display:inline;padding:0;color:var(--violet);font-weight:600}
+.teamLaunch,.leadBadge{display:flex;align-items:center;justify-content:center;gap:8px;color:#4826b9;background:#f1eeff;padding:10px;font-weight:650}
+.teamPanel{display:grid;gap:12px;min-width:0}
+.teamPanel .scopeTag{color:#59596b;font-size:.83rem}
+.teamHistory{max-height:30dvh;overflow:auto;border-block:1px solid var(--line);padding:4px 0}
+.teamHistory>div{padding:8px 4px;font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.teamHistory strong{color:#5132c3;font-size:.8rem}
+.teamPanel textarea{width:100%;border:1px solid #c4c4d4;padding:10px;border-radius:10px;font-size:16px}
+.teamPanel .give,.teamPanel .join{display:flex;align-items:center;gap:9px;font-size:.86rem;color:#514c6c}
+.teamPanel .give input{width:18px;height:18px;accent-color:#5e3ed7}
+.teamPanel .join{justify-content:space-between}
+.teamPanel .continueCloud summary{display:list-item;cursor:pointer;color:#5034b8;font-size:.88rem}
+.teamPanel .teamHistory>div{border-radius:10px;background:#f6f5fc;padding:10px 12px;margin:6px 0}
+.teamPanel .teamHistory strong{display:block;margin-bottom:5px}
+.teamPanel .leadBadge{border-radius:10px;font-size:.88rem}
+.teamPanel .leadBadge svg,.teamLaunch svg{width:18px;height:18px}

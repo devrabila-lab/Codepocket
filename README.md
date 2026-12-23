@@ -2,6 +2,10 @@
 
 A mobile-friendly, MIT-licensed shared coding workspace. Run it on your own computer with Node and SQLite. OpenAI, ChatGPT and a paid AI plan are optional. Project files are plain text and proposed changes use normal GitHub branches and pull requests.
 
+## Work with a partner
+
+[Start a shared chat, add a teammate midway, connect separate Codex clients and pair Android profiles](PARTNERS.md). Try the two-person demo with `npm ci` and `npm run demo -- --partners`. This preview keeps its own shared thread. Each connected project editor can add and edit the same working files. Native private Codex Cloud history stays separate.
+
 ## Run independently
 
 Use Node.js 24 and npm. From a checkout run
@@ -35,7 +39,7 @@ AI_BASE_URL=http://127.0.0.1:11434/v1
 AI_MODEL=qwen2.5-coder:1.5b
 ```
 
-If your server needs authentication configure AI_API_KEY in your private runtime environment. Remote endpoints require HTTPS. Only enable providers authorized to receive project content. Paid providers may bill the operator for every permitted user's requests. The app also supports copying selected context into any assistant and sharing the reviewed reply. No assistant automatically edits or executes code.
+If your server needs authentication configure AI_API_KEY in your private runtime environment. Remote endpoints require HTTPS. Only enable providers authorized to receive project content. Paid providers may bill the operator for every permitted user's requests. The app also supports copying selected context into any assistant and sharing the reviewed reply. The optional team bridge permits explicit shared edits with project-enabled keys.
 
 ## Team setup on your own host
 
@@ -57,7 +61,7 @@ Small projects currently support 30 text files, 100 KB per imported file and und
 
 ## Keep your data
 
-Git contains the application source and whatever code your team submits through branches. Unsubmitted edits, chats and membership live in the workspace database. The owner can export files and all chats as a ZIP containing text files and a JSON history. Keep private exports out of public repositories. For a full standalone backup stop the server and copy .local/projects.sqlite to a private location. Restore the file on another server using the same authentication mode. Models, secrets and the database are excluded from version control.
+Git contains the application source and whatever code your team submits through branches. Unsubmitted edits, chats and membership live in the workspace database. The owner can export files and persisted project chats as a ZIP containing text files and a JSON history. Keep private exports out of public repositories. For a full standalone backup stop the server and copy .local/projects.sqlite to a private location. Restore the file on another server using the same authentication mode. Models, secrets and the database are excluded from version control.
 
 The optional Sites adapter uses a private deployment, signed-in visitor access, D1, and the visitor's GitHub connection. A site visitor must also be granted access in CodePocket. The private plugin can exchange selected requests with ChatGPT or Codex when available. The hosted site and a self-hosted instance use separate databases.
 

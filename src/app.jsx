@@ -1,3 +1,4 @@
+import {Team} from './Team.jsx'
 import {Repository} from './Repository.jsx'
 import {GitBranch} from 'lucide-react'
 import {AssistantDialog,AiMessage} from './Assistant.jsx'
@@ -89,7 +90,7 @@ function Access({data,scope,setScope,close,me,toast}){
 
 function App(){
  const [info,setInfo]=state(),[data,setData]=state(),[status,setStatus]=state('Connecting…'),[fatal,setFatal]=state('')
- const [fileId,selectFile]=state(),[modal,setModal]=state(''),[scope,setScope]=state(''),[notice,notify]=state('')
+ const [fileId,selectFile]=state(),[modal,setModal]=state(params.get('team')==='1'?'team':''),[scope,setScope]=state(''),[notice,notify]=state('')
  const [pane,setPane]=state(params.has('room')?'chat':'code'),[full,expand]=state(''),[narrow,resize]=state(false),[previewKey,refresh]=state(0)
  const [draft,setDraft]=state({}),[attachment,attach]=state(null),[submitting,setSubmitting]=state(false),[aiTask,setTask]=state(null)
  const session=useRef(),upload=useRef(),messages=useRef(),timeout=useRef(),follow=useRef(true),newFile=useRef()
@@ -222,6 +223,7 @@ function App(){
     </section>
   </main>}
   <section className="chat">
+    {canAsk&&data.team&&<button className="teamLaunch" onClick={()=>setModal("team")}><Bot/> Team Codex</button>}
     <header className="bar"><button className="switcher" onClick={()=>setModal('chats')}><Hash/>{room?.title||'Chats'}<ChevronDown/></button><div className="push"/>{room&&<Icon title="Share chat" onClick={()=>showAccess(rid)}><UserPlus/></Icon>}</header>
     <div className="feed" ref={messages} onScroll={e=>{const node=e.target;follow.current=node.scrollHeight-node.scrollTop-node.clientHeight<65}}>
     {!data.messages.length&&<div className="empty"><MessagesSquare size={34}/>{room?'Start the conversation':'No available chats'}</div>}
@@ -246,6 +248,7 @@ function App(){
     </form>)}
   </section>
   <nav>{[['files',Folder,'Project'],...chatOnly?[]:[['code',CodeXml,'Code'],['preview',Eye,'Preview']],['chat',MessageSquare,'Chat']].map(([p,I,label])=><button key={p} className={pane===p?'selected':''} onClick={()=>setPane(p)}><I/>{label}</button>)}</nav>
+  {modal==="team"&&room&&canAsk&&data.team&&<Team connect={data.roomConnect} key={rid} {...{Modal,project,room,me,close}}/>}
   {modal==='github'&&write&&<Repository Modal={Modal} data={data} synced={synced} close={close} refresh={()=>session.current.sync()} start={()=>setModal('create')}/>}
   {modal==='assistant'&&room&&(canAsk||owner)&&<AssistantDialog key={rid} Modal={Modal} data={data} task={aiTask} me={me} seed={draft[rid]} close={close} synced={synced} refresh={()=>session.current.sync()} autoScroll={()=>{follow.current=true}}/>}
   {modal==='access'&&<Access {...{data,scope,setScope,close,me,toast}}/>}

@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="win.rollsgame.codepocket" android:versionCode="1" android:versionName="0.1-preview">
+ <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <application android:label="CodePocket" android:icon="@drawable/logo" android:theme="@style/Theme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+ <activity android:name=".Home" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+ <activity android:name=".Slot1" android:process=":profile1" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+ <service android:name=".Alerts1" android:process=":profile1" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+ <activity android:name=".Slot2" android:process=":profile2" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+ <service android:name=".Alerts2" android:process=":profile2" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+ <activity android:name=".Slot3" android:process=":profile3" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+ <service android:name=".Alerts3" android:process=":profile3" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+</application></manifest>

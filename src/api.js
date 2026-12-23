@@ -1,3 +1,4 @@
+import {projectTools} from './project-tools.js'
 import {github} from './github.js'
 import {assistant,history,aiSettings} from './assistant.js'
 import {starter} from './sample.js'
@@ -90,7 +91,30 @@ export async function api(request,db,env={},fromPlugin=false,connector){
       return respond(await github({b,p,me,owner,q,one,all,check,clean,connector}))
     }
     const ai=aiSettings(project,env,owner,write)
+    if(op.startsWith('team:')){
+      check(!fromPlugin && env.TEAM && current && ai.allowed && ['editor','owner'].includes(current.role))
+      const work=async()=>{
+        const active=()=>env.ROOM_GRANT?.workspace&&env.TEAM.lookup(env.ROOM_GRANT.token)===env.ROOM_GRANT
+        return projectTools({db,project,room:r,me,b,check,clean,q,one,all,active})
+      }
+      const invite=async()=>{
+        check(owner&&project.ai_mode==='editors','Enable editor access under Ask AI first.')
+        check(b.confirm===true,'Confirm project access first.',400)
+        const contact=clean(b.contact,254).toLowerCase()
+        const login=contact.replace(/^@/,'')
+        const existing=contact.includes('@',1)
+          ? await one('SELECT id,name,email FROM people WHERE email=?',contact)
+          : await one("SELECT id,name,email FROM people WHERE id LIKE 'gh-%' AND lower(name)=?",login)
+        const email=existing?.email||contact
+        check(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)&&email!==me.email,'Use their verified email or an existing GitHub login.',400)
+        // Explicit project editing and room access. Other room-specific overrides remain intact.
+        await db.batch(['',r].map(scope=>q("INSERT OR REPLACE INTO access VALUES(?,?,?,'editor')",p,scope,email)))
+        return {id:existing?.id||null,name:existing?.name||'Invited teammate',email}
+      }
+      return respond(await env.TEAM.act({project:p,room:r,me,owner,b,clean,invite,work,session:env.ROOM_SESSION,grant:env.ROOM_GRANT}))
+    }
     if(op.startsWith('ai:')){
+      if(op==='ai:settings'&&owner)env.TEAM?.invalidate(p)
       return respond(await assistant({op,b,q,one,all,check,clean,me,project,owner,ai,current,env,fromPlugin}))
     }
     if(op==='grant'||op==='members'){
@@ -108,6 +132,7 @@ export async function api(request,db,env={},fromPlugin=false,connector){
           await q('INSERT OR REPLACE INTO access VALUES(?,?,?,?)',p,r,email,b.role).run()
         }
       }
+      if(op==='grant'&&b.role!=='editor')env.TEAM?.invalidate(p)
       return respond({members:await all('SELECT scope,email,role FROM access WHERE project=? ORDER BY email',p)})
     }
     if(op==='sync'){
@@ -125,7 +150,7 @@ export async function api(request,db,env={},fromPlugin=false,connector){
       if(b.pulse) await q('INSERT OR REPLACE INTO presence VALUES (?,?,?,?)',p,me.uid,room?.id||'',now).run()
       const online=await all('SELECT people.id,people.name FROM presence JOIN people ON person=people.id WHERE project=? AND stamp>? AND (room=? OR ?=1) ORDER BY people.name',p,now-35000,room?.id||'',+(role!=='none'))
       const repository=role==='none'?null:await one('SELECT repo,branch,codex FROM repositories WHERE project=?',p)
-      return respond({repository,project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online,ai})
+      return respond({team:!!env.TEAM?.enabled(p),roomConnect:!!env.ROOM_SESSION,repository,project:{id:p,title:project.title,sample:project.sample,role},rooms,room,files,changes,messages,online,ai})
     }
     if(op==='send'){
       check(current&&['editor','owner'].includes(current.role))

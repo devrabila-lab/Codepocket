@@ -9,3 +9,8 @@ node_modules/
 *.pem
 *.key
 *codepocket-history.json
+android/out.*/
+*.jks
+*.keystore
+*.apk
+*.idsig

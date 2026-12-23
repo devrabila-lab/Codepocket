@@ -20,6 +20,18 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  mkdirSync('.local',{recursive:true})
  execFileSync(process.execPath,['build.js'])
  const DB=localDB('.local/demo.sqlite')
+ const env={DB}
+ if(process.argv.includes('--partners')){
+  const {teamRooms}=await import('./team.js')
+  env.TEAM=teamRooms(null,{has:()=>true})
+ }
+ if(process.argv.includes('--team-codex')){
+  const {teamRooms}=await import('./team.js')
+  const {localConnector}=await import('./local-codex.js')
+  const {localEngine}=await import('./model/local.js')
+  const generate=await localEngine('.local/qwen.gguf')
+  env.TEAM=teamRooms('qwen2.5-coder',{has:()=>true},localConnector(generate))
+ }
  const worker=(await import('./dist/server/index.js')).default
  const port=Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port')+1] : process.env.PORT||3000)
  createServer(async (req,res)=>{
@@ -35,7 +47,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
    headers.set('oai-authenticated-user-full-name',{alex:'Alex Morgan',sam:'Sam Lee',lee:'Lee Chen'}[name])
    const chunks=[]
    for await(const chunk of req) chunks.push(chunk)
-   const result=await worker.fetch(new Request(url,{headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),{DB})
+   const result=await worker.fetch(new Request(url,{headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),env)
    res.writeHead(result.status,Object.fromEntries(result.headers))
    res.end(Buffer.from(await result.arrayBuffer()))
  }).listen(port,'127.0.0.1',()=>console.log('CodePocket demo on http://127.0.0.1:'+port))
