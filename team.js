@@ -56,7 +56,7 @@ export function teamRooms(model,allowed,connect=connectCodex){
    }
    const isLead=()=>s.lead.id===me.uid
    if(grant&&(!s||s.keys.get(grant.token)!==grant||grant.uid!==me.uid||grant.until<=Date.now()))fail(403,'Expired connection.')
-   const view=()=>s?{live:true,local:!!model,mine:isLead(),lead:{name:s.lead.name,focus:s.lead.focus},version:s.version,waiting:[...s.waiting.values()],history:s.log,turn:s.turn,partial:s.partial,busy:s.busy}:{live:false}
+   const view=()=>s?{live:true,sessionId:s.sessionId,local:!!model,mine:isLead(),lead:{name:s.lead.name,focus:s.lead.focus},version:s.version,waiting:[...s.waiting.values()],history:s.log,turn:s.turn,partial:s.partial,busy:s.busy}:{live:false}
    if(b.op==='team:view')return view()
    if(grant&&['team:context','team:file','team:add','team:edit'].includes(b.op)){
     if(!grant.workspace)fail(403,'Enable project access for this key.')
@@ -71,6 +71,8 @@ export function teamRooms(model,allowed,connect=connectCodex){
     if(!owner)fail(403,'Only the owner can start a chat.')
     if(s||active.size>=4)fail(409,'A session is already open or the host is busy.')
     s={keys:new Map(),lead:who,waiting:new Map(),version:crypto.randomUUID(),turn:null,partial:'',log:[],busy:true}
+    // The version rotates on handoff. Keep a stable ID for session-local UI drafts.
+    s.sessionId=s.version
     active.set(key,s);touch(key,s)
     try{
      const c=model?await connect(model,(m,p)=>event(key,s,m,p)):{close(){}}
