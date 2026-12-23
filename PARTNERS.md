@@ -23,6 +23,8 @@ For an existing Cloud project, start the shared thread with approved context fro
 
 Each editor separately opens **Continue in my own Codex**, optionally checks the project permission and selects **Create personal key**. Use **Copy secret** only with the client's secret storage. This is a short-lived CodePocket credential. Never share logins, paste a key into chat, or put credentials in source control, URLs, screenshots or issue reports.
 
+To share a text summary instead, open **Continue in my own Codex** and edit **Reviewed handoff**. The excerpt stays fixed while you review it, even if you collapse the section, clear the text or receive new messages. **Refresh from chat** asks before replacing your draft. Check the text again before using **Copy reviewed text**. Closing Team Codex or ending the session discards the draft. Only paste reviewed text into an authorized client.
+
 For clients supporting authenticated HTTP MCP, configure the following locally with your real team host. Supply CODEPOCKET_MCP_TOKEN privately in the client's environment. Reconnect after rotation. Only connect clients authorized to receive team content.
 
 ```toml

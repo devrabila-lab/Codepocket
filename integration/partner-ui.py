@@ -1,6 +1,6 @@
 """Local two-client exercise. The test server stubs GitHub identity responses only."""
-from playwright.sync_api import sync_playwright
-import sys,json
+from playwright.sync_api import sync_playwright,expect
+import sys,json,re
 host=sys.argv[1]
 p=sync_playwright().start()
 b=p.chromium.launch(executable_path='/usr/bin/chromium')
@@ -92,7 +92,38 @@ button{background:#c9ff56;color:#151824;border:0;padding:12px 30px;border-radius
  btn(a,'Chat');btn(a,'Team Codex')
  a.get_by_text('Edited index.html',exact=False).first.wait_for()
  snap(a,'p-final')
+ # Collapsing the panel must never restore content the user removed.
+ section=a.get_by_text('Continue in my own Codex',exact=True)
+ section.click()
+ draft=a.get_by_label('Reviewed handoff')
+ expect(draft).to_have_value(re.compile('Sam, add a Join button'))
+ draft.fill('Only share this summary.')
+ section.click()
+ section.click()
+ expect(draft).to_have_value('Only share this summary.')
+ btn(a,'Copy reviewed text')
+ a.get_by_role('button',name='Copied',exact=True).wait_for()
+ assert a.evaluate('navigator.clipboard.readText()')=='Only share this summary.', 'Reviewed text was replaced'
  assert left('read_project_file',path='index.html')['revision']==2
+ draft.fill('')
+ section.click()
+ section.click()
+ expect(draft).to_have_value('')
+ right('post_team_update',text='New handoff after review.')
+ a.get_by_role('log').get_by_text('New handoff after review.').wait_for()
+ expect(draft).to_have_value('')
+ a.once('dialog',lambda d:d.dismiss())
+ btn(a,'Refresh from chat')
+ expect(draft).to_have_value('')
+ a.once('dialog',lambda d:d.accept())
+ btn(a,'Refresh from chat')
+ expect(draft).to_have_value(re.compile('New handoff after review'))
+ a.once('dialog',lambda d:d.accept())
+ btn(a,'End and clear chat')
+ btn(a,'Start shared chat')
+ section.click()
+ expect(draft).to_have_value('')
+ print('PASS reviewed text survives collapse, clipboard copy, incoming updates and cancelled refresh. New session starts clean.')
  print('PASS owner adds teammate, both clients use the exact same project file, UI updates without reload')
 try:run()
 finally:b.close()

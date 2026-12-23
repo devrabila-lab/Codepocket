@@ -3,12 +3,18 @@ import {CopyButton} from './Assistant.jsx'
 import {api} from './sync.js'
 import {SendHorizontal,ArrowRightLeft} from 'lucide-react'
 
+function excerpt(history){
+ return history.filter(m=>!['Invite','Session','Handoff'].includes(m.name))
+  .map(m=>m.name+' — '+m.text).join('\n').slice(-6000)
+}
+
 export function Team({connect,project,room,me,Modal,close}){
  const [state,set]=useState(null),[focus,choose]=useState('Frontend'),[text,write]=useState(''),[error,warn]=useState(''),[pending,wait]=useState(false)
  const [adding,show]=useState(false),[contact,setContact]=useState(''),[pass,give]=useState(true),[added,linked]=useState(false)
  const [workspace,allow]=useState(false)
  const [access,code]=useState(''),[contribution,setNote]=useState('')
  const [carry,carryText]=useState(null)
+ const sessionId=useRef()
  const link=location.origin+'/?'+new URLSearchParams({project:project.id,room:room.id,team:'1'})
  const busy=useRef(false),feed=useRef(null)
  const owner=project.role==='owner',mine=state?.mine
@@ -21,7 +27,13 @@ export function Team({connect,project,room,me,Modal,close}){
    const data=await api('team:'+action,{project:project.id,room:room.id,version:state?.version,turn:state?.turn,focus,text:action==='post'?contribution:['send','steer'].includes(action)?text:'',to,workspace,...(action==='invite'?{contact,pass,confirm:true}:{})})
    if(busy.current!==request)return
    const {token,...next}=data
-   if(action==='connect'||action==='disconnect'||!next.live)code(token||'')
+   // A room can close and reopen between two polls.
+   if(sessionId.current!==next.sessionId){
+    sessionId.current=next.sessionId
+    carryText(null)
+    code('')
+   }
+   if(action==='connect'||action==='disconnect')code(token||'')
    set(next)
    if(action==='post')setNote('')
    if(action==='invite'){show(false);setContact('');linked(true)}
@@ -73,7 +85,10 @@ export function Team({connect,project,room,me,Modal,close}){
  <textarea aria-label="Team contribution" placeholder="Post a change, decision or handoff…" maxLength={3000} value={contribution} onChange={e=>setNote(e.target.value)}/>
  <button className="secondary" disabled={lock||!contribution.trim()} onClick={()=>act('post')}>Post to this chat</button>
  </details>
- <details className="continueCloud" onToggle={e=>{if(e.currentTarget.open)carryText(state.history.filter(m=>!['Invite','Session','Handoff'].includes(m.name)).map(m=>m.name+' — '+m.text).join('\n').slice(-6000))}}>
+ <details key={state.sessionId} className="continueCloud" onToggle={e=>{
+  // An empty string may be an intentional redaction. Only seed an untouched draft.
+  if(e.currentTarget.open&&carry===null)carryText(excerpt(state.history))
+ }}>
  <summary>Continue in my own Codex</summary>
  {connect&&<>
  <p>For Codex clients with HTTP MCP support, connect to <code>{location.origin}/mcp</code>. This private key lets your client read this room and post as you for up to 30 minutes. Use a secret setting, never a prompt.</p>
@@ -82,9 +97,12 @@ export function Team({connect,project,room,me,Modal,close}){
  <button className="secondary" disabled={lock} onClick={()=>act('connect')}>Create personal key</button>
  {access&&<CopyButton value={access} label="Copy secret"/>}
  <button className="row" disabled={lock} onClick={()=>act('disconnect')}>Revoke my key</button></>}
- <p>Review and trim this excerpt before pasting it in your own authorized Codex chat. This does not sync private messages. Paste back only what you can share here.</p>
+ <p>Review the excerpt before sharing it with your authorized Codex client. New messages stay out until you refresh. Closing Team Codex discards your draft.</p>
  <textarea aria-label="Reviewed handoff" rows={5} value={carry||''} onChange={e=>carryText(e.target.value)}/>
  <CopyButton value={carry||''} label="Copy reviewed text"/>
+ <button type="button" className="row" disabled={carry===null||carry===excerpt(state.history)} onClick={()=>{
+  if(confirm('Replace your reviewed text with the latest chat excerpt?'))carryText(excerpt(state.history))
+ }}>Refresh from chat</button>
  </details>
  {owner&&<button disabled={lock} className="row" onClick={()=>confirm('Clear the shared session for everyone?')&&act('close')}>End and clear chat</button>}</>}
  </div></Modal>
